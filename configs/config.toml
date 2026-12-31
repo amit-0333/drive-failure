@@ -1,0 +1,4 @@
+seed = 42
+horizon_days = 14
+feature_windows = [7, 30]
+export_dir = "data/export"
