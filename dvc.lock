@@ -14,10 +14,10 @@ stages:
       size: 736
     - path: src/drivefail/replay.py
       hash: md5
-      md5: af8671d706291f6faa416dd4884ac4a9
-      size: 2326
+      md5: e02cd8444d1744e3ab85a058a8b3825d
+      size: 2328
     outs:
     - path: data/output/alerts.parquet
       hash: md5
-      md5: da081d6a4c7cf1dae246640274aa455b
-      size: 34069
+      md5: d9102dd672188cf3adc9a1498a9d2472
+      size: 31011
