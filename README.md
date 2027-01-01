@@ -1,29 +1,58 @@
+<div align="center">
+
 # Drive Failure Early-Warning System
 
-Predicts which data-centre hard drives will fail in the next 14 days, from daily SMART readings.
+**Predicts which data-centre hard drives will fail in the next 14 days.**
 
-This is a **replay of historical data**, not a live production system. Data: [Backblaze Drive Stats](https://www.backblaze.com/cloud-storage/resources/hard-drive-test-data).
+[![CI](https://github.com/amit-0333/drive-failure/actions/workflows/ci.yml/badge.svg)](https://github.com/amit-0333/drive-failure/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.13-blue)
+![LightGBM](https://img.shields.io/badge/Model-LightGBM-green)
+![Docker](https://img.shields.io/badge/Docker-ready-2496ED)
+
+[Results](#results) · [How it works](#how-it-works) · [Demo](#demo) · [Run it](#run-it) · [Limits](#limits)
+
+</div>
 
 ![Dashboard](docs/images/dashboard.png)
 
+## At a glance
+
+- **Twice the failures of a SMART-value rule:** 66 of 115 caught against 33, on held-out dates.
+- **1.7 false alarms per 1,000 drives per day**, with a median of 13.5 days of warning.
+- **About 127 million daily drive records** processed to select the drive models.
+- **End to end:** training, daily scoring, API, dashboard, monitoring, gated retraining and CI.
+
+> This is a replay of historical [Backblaze Drive Stats](https://www.backblaze.com/cloud-storage/resources/hard-drive-test-data) data, not a live production system.
+
+## The problem
+
+A failed drive can mean lost data and urgent repair work. Warning a technician early lets them plan the replacement.
+
+Two things make this hard:
+
+1. **Failures are very rare**, so accuracy is a useless measure.
+2. **Labels arrive late**: you only know a drive survived 14 days after 14 days have passed.
+
 ## Results
 
-Final test, 1 July to 16 September 2026, 115 failed drives (`ST12000NM0008`):
+**Final test:** 1 July to 16 September 2026, drive model `ST12000NM0008`, 115 failed drives.
 
-| Method | Caught | Drives falsely flagged | False alarms per 1,000 drives per day | Median warning (days) | PR-AUC |
+| Method | Failures caught | Drives falsely flagged | False alarms per 1,000 per day | Median warning (days) | PR-AUC |
 |---|---|---|---|---|---|
 | SMART rule | 33 (29%) | 59 | 2.66 | 12 | 0.037 |
 | Logistic regression | 73 (63%) | 156 | 3.19 | 14 | 0.144 |
 | **LightGBM** | **66 (57%)** | **97** | **1.69** | **13.5** | **0.181** |
 
-- Both models caught more than the SMART rule, and also flagged more drives.
-- LightGBM raised fewer false alarms, but logistic regression caught more failures. There is no clear winner at a cost of 10 (miss) to 1 (false flag).
-- LightGBM caught 77% on validation and 57% on test. The cause has not been checked.
-- Warning days are measured inside the 14-day window, so they cannot exceed 14.
+**Honest reading**
 
-### Retraining, batch and online
+- Both models caught far more than the rule, but also flagged more drives in total.
+- LightGBM raised the fewest alarms per day. Logistic regression caught 7 more drives. At 10:1 cost (miss to false flag) they are almost equal.
+- LightGBM caught 77% on validation and 57% on test. I have not checked why.
 
-1 August to 16 September 2026, 52 failed drives. Cost = 10 × missed drives + falsely flagged drives (lower is better).
+<details>
+<summary><b>Retraining and online learning</b></summary>
+
+1 August to 16 September 2026, 52 failed drives. Cost = 10 × missed + falsely flagged. Lower is better, and never alerting costs 520.
 
 | Model | Caught | Falsely flagged | Cost | PR-AUC |
 |---|---|---|---|---|
@@ -31,57 +60,74 @@ Final test, 1 July to 16 September 2026, 115 failed drives (`ST12000NM0008`):
 | Retrained LightGBM | 30 | 63 | 283 | 0.212 |
 | Online logistic regression (River) | 4 | 27 | 507 | 0.121 |
 
-The online model did much worse. It is a linear model compared with boosted trees, so this is not a like-for-like test of batch against online learning. Never alerting would cost 520.
+The online model did much worse. It is a linear model compared with boosted trees, so this is not a like-for-like test of batch against online learning.
+</details>
 
-### Second drive model (drift test)
+<details>
+<summary><b>Drift test on a second drive model</b></summary>
 
-A model using shared features only, tested on `HGST HUH721212ALN604` (63 failed drives):
+Shared features only, tested on `HGST HUH721212ALN604` (63 failed drives).
 
-| | Caught | Falsely flagged | PR-AUC |
+| Training data | Caught | Falsely flagged | PR-AUC |
 |---|---|---|---|
-| Trained on Seagate only | 33 | 232 | 0.064 |
-| Retrained with earlier HGST data | 31 | 173 | 0.107 |
+| Seagate only | 33 | 232 | 0.064 |
+| Seagate and earlier HGST | 31 | 173 | 0.107 |
 
 Retraining reduced false flags but did not catch more failures.
+</details>
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    A[Backblaze CSVs] --> B[Colab: labels, features, training]
-    B --> C[Model, threshold, replay data]
-    C --> D[Daily replay]
-    D --> E[Alerts]
-    E --> F[FastAPI]
-    E --> G[Streamlit dashboard]
-    G --> H[LLM ticket]
-    C --> I[Gated retraining and rollback]
-    I --> D
+    subgraph Colab
+        A[Backblaze CSVs] --> B[Labels and features] --> C[Training and threshold]
+    end
+    subgraph Laptop
+        D[Daily replay] --> E[Alerts]
+        E --> F[FastAPI]
+        E --> G[Dashboard]
+        G --> H[LLM ticket]
+        I[Gated retraining] --> J[Model registry]
+        J --> D
+    end
+    C --> J
 ```
 
-- **Label:** 1 if the drive fails on a day from `t+1` to `t+14`. The failure day and unknown outcomes are dropped.
-- **Features:** current SMART values and 7 and 30 day changes, using past data only (39 features).
-- **Splits:** by time, with gaps of at least 14 days. Only training data is downsampled.
-- **Gate:** a new model replaces the current one only if its cost is lower.
-- **LLM:** code writes the drive, score and action. The model only writes the summary, which should be checked.
+### Key decisions
 
-## Screenshots
+| Decision | Why |
+|---|---|
+| Split by time with 14-day gaps | A random split would leak future information |
+| Drop the failure day and unknown outcomes | Keeps labels honest |
+| Downsample healthy drives in training only | Evaluation keeps the real failure rate |
+| Threshold chosen on validation | The test period is not used for tuning |
+| Laptop scores checked against Colab | Catches training-serving mismatch (283 sampled rows, zero difference) |
+| A new model must lower cost to be promoted | A bad model is blocked, and rollback is available |
+| The LLM only writes a summary | Code controls the score and the action |
 
-![Failures per month](docs/images/failures.png)
-![Alerts API](docs/images/api.png)
-![Maintenance ticket](docs/images/ticket.png)
-![CI](docs/images/ci.png)
+**Features:** current SMART values plus 7 and 30 day changes (39 in total). The most useful raw columns were reported uncorrectable errors, reallocated sectors, command timeouts and pending sectors.
+
+## Demo
+
+| Alerts API | Maintenance ticket |
+|---|---|
+| ![API](docs/images/api.png) | ![Ticket](docs/images/ticket.png) |
+
+| Failures over time | Continuous integration |
+|---|---|
+| ![Failures](docs/images/failures.png) | ![CI](docs/images/ci.png) |
 
 ## Run it
 
-Needs Python 3.13. Commands are for Windows PowerShell.
+Python 3.13, Windows PowerShell.
 
-**1. Get the model and data.** They are not stored in Git. Run `notebooks/drive_failure.ipynb` in Google Colab, then copy:
+**1. Get the model and data** (not stored in Git). Run `notebooks/drive_failure.ipynb` in Google Colab, then copy:
 
 - `drive-failure/export/` to `data/export/`
-- `drive-failure/data/selected_*.parquet` to `data/selected/` (only needed for retraining and the online model)
+- `drive-failure/data/selected_*.parquet` to `data/selected/` (retraining and online model only)
 
-**2. Install.**
+**2. Install and test**
 
 ```powershell
 python -m venv .venv
@@ -91,43 +137,69 @@ pytest
 ruff check .
 ```
 
-**3. Use.**
+**3. Score and explore**
+
+```powershell
+python -m drivefail.replay          # creates the alerts, run this first
+streamlit run app\dashboard.py      # dashboard
+uvicorn drivefail.api:app           # API docs at http://127.0.0.1:8000/docs
+```
+
+<details>
+<summary><b>All other commands</b></summary>
 
 | Task | Command |
 |---|---|
 | Check scores match Colab | `python -m drivefail.score` |
-| Replay day by day | `python -m drivefail.replay` |
-| Alerts API | `uvicorn drivefail.api:app` |
-| Dashboard | `streamlit run app\dashboard.py` |
-| Check and replay (Prefect) | `python pipelines\daily.py` |
+| Check and replay with Prefect | `python pipelines\daily.py` |
 | Drift report | `python -m drivefail.monitor` |
-| Check the gate blocks a bad model | `python -m drivefail.gate` |
-| Retrain with gate | `python -m drivefail.retrain` |
+| Test that the gate blocks a bad model | `python -m drivefail.gate` |
+| Retrain behind the gate | `python -m drivefail.retrain` |
 | Online comparison | `python -m drivefail.online` |
 | Maintenance ticket | `python -m drivefail.tickets` |
 
-Run the replay before the API, dashboard or ticket.
+Tickets need `NVIDIA_API_KEY` in a `.env` file. Never commit it. Free endpoints can be slow or unavailable.
+</details>
 
-Tickets need `NVIDIA_API_KEY` in a `.env` file. Never commit that file. Free endpoints can be slow or unavailable.
-
-**Docker:**
+<details>
+<summary><b>Docker</b></summary>
 
 ```powershell
 docker build -t drivefail .
 docker run --rm -v "${PWD}\data:/app/data" drivefail python -m drivefail.replay
 docker run --rm -p 127.0.0.1:8000:8000 -v "${PWD}\data:/app/data" drivefail
 ```
+</details>
+
+## Project structure
+
+```text
+app/          Streamlit dashboard
+configs/      settings and retraining dates
+notebooks/    Colab training notebook
+pipelines/    Prefect flows
+src/drivefail/  scoring, API, gate, retraining, monitoring, tickets
+tests/        pytest tests
+Dockerfile
+dvc.yaml
+```
 
 ## Limits
 
-- Two drive models and one year of data, so the failure counts are small.
-- Some failed drives have no readings in the 14 days before failure, so they cannot be warned about.
+- Two drive models and one year of data, so failure counts are small.
+- Some failed drives have no readings in the 14 days before failure, so no warning is possible.
 - Risk scores are not probabilities.
-- The retrained model exists only where retraining was run. Its July alerts are not a fair test, because it learned from later data.
+- The retrained model exists only where retraining was run, and its July alerts are not a fair test.
 - The August to September comparison reuses dates already seen in the final test.
-- Retraining is started by hand, not on a schedule.
-- DVC storage is a local folder, so others cannot pull the data from it.
+- Retraining is started by hand, and DVC storage is a local folder.
+
+## Next steps
+
+- Test on a newer, unseen quarter.
+- Use two or more years of data.
+- Investigate the drop from validation to test.
+- Try a tree-based online model.
 
 ## Tools
 
-Python, DuckDB, LightGBM, scikit-learn, River, FastAPI, Streamlit, LangChain, Prefect, DVC, Docker, GitHub Actions, pytest, ruff.
+Python · DuckDB · LightGBM · scikit-learn · River · FastAPI · Streamlit · LangChain · Prefect · DVC · Docker · GitHub Actions · pytest · ruff
