@@ -8,3 +8,4 @@ data/monitoring/
 data/selected/
 .env
 data/output/tickets/
+data/mlflow/

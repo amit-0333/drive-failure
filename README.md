@@ -20,7 +20,7 @@
 - **Twice the failures of a SMART-value rule:** 66 of 115 caught against 33, on held-out dates.
 - **1.7 false alarms per 1,000 drives per day**, with a median of 13.5 days of warning.
 - **About 127 million daily drive records** processed to select the drive models.
-- **End to end:** training, daily scoring, API, dashboard, monitoring, gated retraining and CI.
+- **End to end:** training, daily scoring, API, dashboard, monitoring, gated retraining, MLflow tracking and CI.
 
 > This is a replay of historical [Backblaze Drive Stats](https://www.backblaze.com/cloud-storage/resources/hard-drive-test-data) data, not a live production system.
 
@@ -118,6 +118,10 @@ flowchart LR
 |---|---|
 | ![Failures](docs/images/failures.png) | ![CI](docs/images/ci.png) |
 
+| Retraining run in MLflow |
+|---|
+| ![MLflow](docs/images/mlflow.png) |
+
 ## Run it
 
 Python 3.13, Windows PowerShell.
@@ -140,7 +144,7 @@ Then install (step 2) and run the replay. Step 1 is only needed to rebuild the d
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -e ".[dev,pipeline,ui]"
+pip install -e ".[dev,pipeline,ui,tracking]"
 pytest
 ruff check .
 ```
@@ -164,6 +168,8 @@ uvicorn drivefail.api:app           # API docs at http://127.0.0.1:8000/docs
 | Test that the gate blocks a bad model | `python -m drivefail.gate` |
 | Retrain behind the gate | `python -m drivefail.retrain` |
 | Online comparison | `python -m drivefail.online` |
+| Error analysis | `python -m drivefail.errors` |
+| View retraining runs | `mlflow ui --backend-store-uri sqlite:///data/mlflow/mlflow.db` |
 | Maintenance ticket | `python -m drivefail.tickets` |
 
 Tickets need `NVIDIA_API_KEY` in a `.env` file. Never commit it. Free endpoints can be slow or unavailable.
@@ -187,7 +193,7 @@ docs/         documentation and images
 configs/      settings and retraining dates
 notebooks/    Colab training notebook
 pipelines/    Prefect flows
-src/drivefail/  scoring, API, gate, retraining, monitoring, tickets
+src/drivefail/  scoring, API, gate, retraining, monitoring, tracking, tickets
 tests/        pytest tests
 Dockerfile
 dvc.yaml
@@ -198,6 +204,7 @@ dvc.yaml
 - [Architecture and workflow](docs/ARCHITECTURE.md)
 - [Development guide](docs/DEVELOPMENT.md)
 - [What each file does](docs/FILES.md)
+- [Error analysis](docs/ERROR_ANALYSIS.md)
 
 ## Limits
 
@@ -217,4 +224,4 @@ dvc.yaml
 
 ## Tools
 
-Python · DuckDB · LightGBM · scikit-learn · River · FastAPI · Streamlit · LangChain · Prefect · DVC · Docker · GitHub Actions · pytest · ruff
+Python · DuckDB · LightGBM · scikit-learn · River · FastAPI · Streamlit · LangChain · Prefect · DVC · MLflow · Docker · GitHub Actions · pytest · ruff

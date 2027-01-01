@@ -12,6 +12,7 @@
 | 6 | Added CI, Prefect and DVC |
 | 7 | Added drift monitoring, model gate, rollback and retraining |
 | 8 | Compared an online model, then added LLM tickets and the dashboard |
+| 9 | Analysed missed failures and false flags, shared the export as a release, and added MLflow tracking |
 
 ## Challenges and solutions
 
@@ -47,7 +48,7 @@ git clone https://github.com/amit-0333/drive-failure.git
 cd drive-failure
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -e ".[dev,pipeline,ui]"
+pip install -e ".[dev,pipeline,ui,tracking]"
 ```
 
 Data and models are not in Git. Run `notebooks/drive_failure.ipynb` in Colab, then copy `export/` to `data/export/` and `selected_*.parquet` to `data/selected/`.
@@ -70,6 +71,16 @@ Both also run in GitHub Actions on every push and pull request. Tests use small 
 3. `uvicorn drivefail.api:app` or `streamlit run app\dashboard.py`
 
 Run `python -m drivefail.retrain` before `python -m drivefail.online`, because the online comparison reads the model registry.
+
+## Experiment tracking
+
+Each retraining run is logged to MLflow with its settings, results, model and decision. The first training in Colab is not tracked.
+
+```powershell
+mlflow ui --backend-store-uri sqlite:///data/mlflow/mlflow.db
+```
+
+Then open http://127.0.0.1:5000 and choose the `retraining` experiment.
 
 ## Roll back a model
 

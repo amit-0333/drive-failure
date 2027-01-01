@@ -13,6 +13,8 @@
 | `registry.py` | Stores model versions, promotes and rolls back |
 | `gate.py` | Compares models and blocks a worse one |
 | `retrain.py` | Trains a new model and sends it through the gate |
+| `tracking.py` | Logs retraining runs to MLflow |
+| `errors.py` | Analyses missed failures and false flags |
 | `monitor.py` | Reports data drift (PSI) |
 | `online.py` | Compares an online model with the batch models |
 | `tickets.py` | Writes maintenance tickets with an LLM summary |
@@ -39,6 +41,8 @@
 | `test_registry.py` | Rollback |
 | `test_gate.py` | A worse model is blocked |
 | `test_retrain.py` | Date gaps between periods |
+| `test_tracking.py` | A retraining run is logged |
+| `test_errors.py` | Reasons for missed failures |
 | `test_monitor.py` | Drift score |
 | `test_online.py` | Labels are delayed |
 | `test_tickets.py` | The LLM cannot change the decision |

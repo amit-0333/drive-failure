@@ -15,6 +15,7 @@ from drivefail.features import feature_query
 from drivefail.gate import evaluate, passes, score_dir
 from drivefail.labels import label_query
 from drivefail.registry import REGISTRY, current_dir, history, promote, register
+from drivefail.tracking import log_run
 
 log = logging.getLogger(__name__)
 
@@ -118,11 +119,27 @@ def run() -> None:
 
     log.info("Current %s: %s", current.name, old)
     log.info("Candidate %s: %s", version, new)
-    if passes(new, old):
+    promoted = passes(new, old)
+    if promoted:
         promote(version, REGISTRY)
         log.info("Promoted %s", version)
     else:
         log.info("Blocked %s, keeping %s", version, current.name)
+
+    params = {
+        "current_version": current.name,
+        "candidate_version": version,
+        "train": " to ".join(splits["train"]),
+        "val": " to ".join(splits["val"]),
+        "gate": " to ".join(splits["gate"]),
+        "neg_per_pos": splits["neg_per_pos"],
+        "threshold": threshold,
+    }
+    run_id = log_run(
+        cfg.export_dir.parent / "mlflow", params, old, new, promoted,
+        REGISTRY / version,
+    )
+    log.info("MLflow run %s", run_id)
 
 
 if __name__ == "__main__":
