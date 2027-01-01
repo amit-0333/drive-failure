@@ -8,6 +8,7 @@ import pandas as pd
 
 from drivefail.config import load_config
 from drivefail.features import feature_query
+from drivefail.registry import REGISTRY, current_dir
 
 log = logging.getLogger(__name__)
 
@@ -20,8 +21,9 @@ def pick_alerts(scores: pd.DataFrame, threshold: float, seen: set[str]) -> pd.Da
 
 def replay() -> None:
     export = load_config().export_dir
-    meta = json.loads((export / "metadata.json").read_text(encoding="utf-8"))
-    model = lightgbm.Booster(model_file=str(export / "model.txt"))
+    model_dir = current_dir(REGISTRY, export)
+    meta = json.loads((model_dir / "metadata.json").read_text(encoding="utf-8"))
+    model = lightgbm.Booster(model_file=str(model_dir / "model.txt"))
 
     con = duckdb.connect()
     con.execute("SET memory_limit='2GB'")
