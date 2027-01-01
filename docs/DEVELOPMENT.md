@@ -1,5 +1,39 @@
 # Development
 
+## How the project was built
+
+| Step | Work |
+|---|---|
+| 1 | Processed four quarters of Backblaze data in Colab and chose two drive models |
+| 2 | Explored SMART columns, built labels and features, and tested them for leakage |
+| 3 | Compared a SMART rule, logistic regression and LightGBM, then ran the final test |
+| 4 | Exported the model and confirmed that laptop scores match Colab |
+| 5 | Added daily replay, alerts API and Docker |
+| 6 | Added CI, Prefect and DVC |
+| 7 | Added drift monitoring, model gate, rollback and retraining |
+| 8 | Compared an online model, then added LLM tickets and the dashboard |
+
+## Challenges and solutions
+
+| Challenge | Solution |
+|---|---|
+| Data too large for an 8 GB laptop and 2.7 GB of free Drive space | Processed one quarter at a time on Colab's temporary disk and saved only two drive models (about 21 MB per quarter) |
+| The plan filtered by drive model before choosing one | Kept all models until failures were counted, then filtered |
+| DuckDB could not read a temporary `.tmp` file | Gave the temporary file a `.parquet` ending |
+| The feature test failed because test dates included a time | Converted them to plain dates |
+| The SMART rule showed 0% caught because its scores were tied | Compared all methods at the same false alarm rates |
+| The replay file had no history for early July | Added June, so 7 and 30 day changes could be calculated |
+| The second drive model lacks some SMART columns | Used only shared columns in the drift test |
+| A newer FastAPI broke Prefect's server | Pinned FastAPI 0.150.0 |
+| The raw command timeout value was misleading in tickets | Removed it from the ticket text |
+| The first LLM endpoint kept timing out | Tested the available models and switched to one that responded |
+| The LLM sometimes returned an empty reply | Retried up to three times, then saved the ticket without a summary |
+
+### Still open
+
+- LightGBM caught 77% on validation but 57% on test, and the cause has not been checked.
+- The online model performed poorly and was not improved.
+
 ## Requirements
 
 - Python 3.13, Git, Windows PowerShell (CI runs on Ubuntu)
