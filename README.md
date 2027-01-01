@@ -9,7 +9,7 @@
 ![LightGBM](https://img.shields.io/badge/Model-LightGBM-green)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED)
 
-[Results](#results) · [How it works](#how-it-works) · [Demo](#demo) · [Run it](#run-it) · [Limits](#limits)
+[Results](#results) · [How it works](#how-it-works) · [Demo](#demo) · [Run it](#run-it) · [Docs](#documentation) · [Limits](#limits)
 
 </div>
 
@@ -175,6 +175,7 @@ docker run --rm -p 127.0.0.1:8000:8000 -v "${PWD}\data:/app/data" drivefail
 
 ```text
 app/          Streamlit dashboard
+docs/         documentation and images
 configs/      settings and retraining dates
 notebooks/    Colab training notebook
 pipelines/    Prefect flows
@@ -183,6 +184,12 @@ tests/        pytest tests
 Dockerfile
 dvc.yaml
 ```
+
+## Documentation
+
+- [Architecture and workflow](docs/ARCHITECTURE.md)
+- [Development guide](docs/DEVELOPMENT.md)
+- [What each file does](docs/FILES.md)
 
 ## Limits
 
