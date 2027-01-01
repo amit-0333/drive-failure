@@ -60,12 +60,12 @@ def write_ticket(alert: dict, readings: dict, llm: BaseChatModel) -> str:
         f"- Date: {alert['date']}\n"
         f"- Risk score (not a probability): {alert['score']:.3f}\n"
         "- Action: inspect and plan replacement\n\n"
-        f"## Readings\n\n{text}\n\n"
+        "## Readings\n\n- " + text.replace("\n", "\n- ") + "\n\n"
         f"## Summary (AI-written, please check)\n\n{summary}\n"
     )
 
 
-def fetch(serial: str | None = None) -> tuple[dict, dict]:
+def fetch(serial: str | None = None, day=None) -> tuple[dict, dict]:
     export = load_config().export_dir
     alerts = (export.parent / "output" / "alerts.parquet").as_posix()
     replay = (export / "replay.parquet").as_posix()
@@ -74,8 +74,9 @@ def fetch(serial: str | None = None) -> tuple[dict, dict]:
         row = con.execute(
             "SELECT serial_number, CAST(date AS DATE), score FROM read_parquet(?) "
             "WHERE serial_number = coalesce(?, serial_number) "
+            "AND CAST(date AS DATE) = coalesce(?, CAST(date AS DATE)) "
             "ORDER BY date DESC, is_new DESC, score DESC LIMIT 1",
-            [alerts, serial],
+            [alerts, serial, day],
         ).fetchone()
         if row is None:
             raise ValueError("No alert found for that drive")
