@@ -122,6 +122,14 @@ flowchart LR
 
 Python 3.13, Windows PowerShell.
 
+**Quick start:** download `export.zip` from [Releases](https://github.com/amit-0333/drive-failure/releases/tag/v1.0) into the project folder, then run:
+
+```powershell
+Expand-Archive export.zip data\export
+```
+
+Then install (step 2) and run the replay. Step 1 is only needed to rebuild the data yourself.
+
 **1. Get the model and data** (not stored in Git). Run `notebooks/drive_failure.ipynb` in Google Colab, then copy:
 
 - `drive-failure/export/` to `data/export/`
