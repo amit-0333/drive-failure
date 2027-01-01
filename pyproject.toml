@@ -14,7 +14,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest==9.2.0", "ruff==0.17.8", "httpx==0.29.0"]
-pipeline = ["prefect==3.8.8"]
+pipeline = ["prefect==3.8.8", "dvc==3.68.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -1,0 +1,23 @@
+schema: '2.0'
+stages:
+  replay:
+    cmd: python -m drivefail.replay
+    deps:
+    - path: data/export
+      hash: md5
+      md5: 2555e3634bbe8d05d22fb73f72351c12.dir
+      size: 34755408
+      nfiles: 4
+    - path: src/drivefail/features.py
+      hash: md5
+      md5: 878f15bbedb0cdcbfb2d6038182b4156
+      size: 736
+    - path: src/drivefail/replay.py
+      hash: md5
+      md5: 6614c048c4f2cb3c3251d9d0d110d90c
+      size: 2221
+    outs:
+    - path: data/output/alerts.parquet
+      hash: md5
+      md5: da081d6a4c7cf1dae246640274aa455b
+      size: 34069

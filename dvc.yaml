@@ -1,0 +1,9 @@
+stages:
+  replay:
+    cmd: python -m drivefail.replay
+    deps:
+    - data/export
+    - src/drivefail/features.py
+    - src/drivefail/replay.py
+    outs:
+    - data/output/alerts.parquet
